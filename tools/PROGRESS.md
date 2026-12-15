@@ -56,6 +56,14 @@ Order: regenerate migrations+views for Postgres -> import -> verify SQL directly
 - Verification in progress: test booking 57f3f0bf-7ac6-4e95-8920-c89bd43fd6fe inserted with respond_by one hour in the past; it must become 'expired' on the next five minute tick. Delete it afterwards.
 - Admin endpoints + tourist request_refund done and tested. cors.php exposes X-Total-Count.
 
+## Page pass (Dec 15 23:39) DONE
+- Harness: iframes on the same origin, one execute-js per 7 pages, localStorage lang + kemet_token. Scripts: /downloads/pass_1..4.js (wait 2600ms; data-heavy pages need ~4s, so short lengths there are timing, not breakage).
+- 28 pages x 2 languages on https://kemet-site-laravel-api.onrender.com, signed in as qa.laravel: every page lang/dir correct (en/ltr, ar/rtl), Arabic present on all, 0 broken images, no leftover Supabase client errors.
+- Fixed: 404.html and offline.html had data-title="About Kemet" (now "Page not found" / "You are offline"), deployed.
+- Found, not fixed: privacy.html still names Supabase as the data processor (must change at cutover); listing attribute labels (Pool / guests / Bedrooms) are English in AR and their bullets sit oddly in RTL; partner-written listing text stays English by design.
+- Signup code for admins: SignupCode helper + admin_pending_users + admin_issue_signup_code + Users tab "Show code". Verified on the deployed API: register -> pending -> code 584905 -> verify-otp -> confirmed -> gone from pending -> second issue 422 -> tourist 403.
+- Scheduler verified on the deployed container: test booking expired by itself at 21:30:02 UTC on the 5 min tick (log: "No scheduled commands are ready to run" each other minute); row deleted.
+
 ## Next
 0. Adapt the Laravel app to Postgres: .env DB_CONNECTION=pgsql; Query.php ilike->ILIKE; DbController json/array handling (jsonb returns string?); StorageController bytea; replace the 13 MySQL migrations with one migration per SQL file (DB::unprepared) or delete them and rely on database/schema applied out of band; delete tools/gen_migrations.py + KemetImport (MySQL) or keep documented as the MySQL path.
 1. Remaining RPCs (NOT ported yet): admin_* (stats, set_order, process_refund, process_withdrawal, moderate_review, find_users, growth, report, withdrawals, reviews, set_min_withdrawal, set_pay_hours, set_response_hours, decide_dispute), request_refund, record_card_payment (Paymob test), email_notification, saved_search_alert, partner_weekly_report, support_autoclose, expire_booking_requests, expire_unpaid_bookings, remind_*. Also: real email sending, scheduled jobs (Laravel scheduler), Arabic walkthrough doc.
