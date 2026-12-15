@@ -41,6 +41,16 @@ class SelfTestController extends Controller
 
             return 'inserted and deleted';
         });
+        // Runs the real update endpoint in-process, so a failure shows its actual message.
+        $try('controller_patch', function () use ($user) {
+            $id = DB::table('notifications')->where('user_id', $user->id)->value('id');
+            $req = \Illuminate\Http\Request::create('/api/db/notifications?id=eq.'.$id, 'PATCH', [], [], [], ['CONTENT_TYPE' => 'application/json'], json_encode(['read' => true]));
+            $req->setUserResolver(fn () => $user);
+            $res = app(\App\Http\Controllers\Api\DbController::class)->update($req, 'notifications');
+
+            return $res->getContent();
+        });
+
         $try('storage_roundtrip', function () {
             DB::table('storage_objects')->updateOrInsert(
                 ['bucket' => 'avatars', 'path' => 'selftest/x.txt'],

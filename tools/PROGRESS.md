@@ -38,6 +38,12 @@ Order: regenerate migrations+views for Postgres -> import -> verify SQL directly
 - Dockerfile + docker/start.sh written (php:8.4-apache, pdo_pgsql, listens on $PORT, runs migrate at boot).
 - Render: signed in via GitHub (kemet-egypt). NEXT: dashboard.render.com -> New -> Web Service -> repo kemet-egypt/kemet-api -> Docker -> Free instance -> env vars: APP_ENV=production, APP_DEBUG=false, APP_KEY (generate), APP_URL, DB_CONNECTION=pgsql, DB_HOST/PORT/DATABASE/USERNAME/PASSWORD (Neon), DB_SSLMODE=require, MAIL_MAILER=log, LOG_CHANNEL=stderr. Then deploy and test /api/ping.
 
+## Deployed API (live)
+- https://kemet-api.onrender.com/api/ping -> {"ok":true}. Service srv-dcgq87c9v7es73abqbr0, deploy hook not needed: use the dashboard "Manual Deploy -> Deploy latest commit" (auto-deploy is OFF for public-repo services).
+- Verified on the deployed API: listings_ranked (rank_score), listings with jsonb attributes -> object and text[] photos -> array, x-total-count header, public_partners, guest bookings -> [], search_listings, listing_reviews, listing_social, partner_rating, eff_price, login rejects wrong password, auth/me with a token returns the real profile, scoped reads (another user's trips/bookings/notifications come back only for their owner).
+- BUG OPEN: PATCH /api/db/{table} returns "Server Error" for notifications and profiles (reads are fine). A temporary /api/selftest endpoint was added (commit 7e8b110) that returns the exact exception text for each query kind - deploy it and call GET /api/selftest, then fix, then delete the endpoint.
+- Test tokens created in Neon for QA (api_tokens rows named qa-test) - delete them when done.
+
 ## Next
 0. Adapt the Laravel app to Postgres: .env DB_CONNECTION=pgsql; Query.php ilike->ILIKE; DbController json/array handling (jsonb returns string?); StorageController bytea; replace the 13 MySQL migrations with one migration per SQL file (DB::unprepared) or delete them and rely on database/schema applied out of band; delete tools/gen_migrations.py + KemetImport (MySQL) or keep documented as the MySQL path.
 1. Remaining RPCs: (DONE: support_open_ticket/send/mark_read/rate/my_bookings/set_status, share_location/stop_sharing/create_trip_share/shared_trip/stop_trip_share), share_location/stop_sharing/create_trip_share/shared_trip/stop_trip_share, admin_* (stats, set_order, process_refund, process_withdrawal, moderate_review, find_users, growth, report), request_refund, record_card_payment (Paymob test), email_notification.
