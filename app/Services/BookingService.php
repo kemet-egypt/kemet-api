@@ -398,10 +398,12 @@ class BookingService
     }
 
     // KMT-<number>, the invoice number shown on the receipt.
+    // The number comes from a Postgres sequence, taken inside the order's transaction: nextval() is
+    // atomic, so two bookings placed at the same moment get two numbers, and a number is never handed
+    // out again even if its order is deleted. The unique index on orders.invoice_no is the backstop.
     private function nextInvoiceNo(): string
     {
-        $last = DB::table('orders')->whereNotNull('invoice_no')->orderByDesc('created_at')->value('invoice_no');
-        $n = $last ? ((int) preg_replace('/\D/', '', substr($last, 4)) + 1) : 1;
+        $n = (int) DB::selectOne("SELECT nextval('order_invoice_seq') AS n")->n;
 
         return 'KMT-'.str_pad((string) $n, 6, '0', STR_PAD_LEFT);
     }
