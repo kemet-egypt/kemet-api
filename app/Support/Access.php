@@ -123,6 +123,10 @@ class Access
                 'message_id', DB::table('support_messages')->select('id')->where('internal', 0)
             ),
 
+            // The login table itself: admins only, and the API never returns the password
+            // column because the site never asks for it.
+            'users' => $admin ? $q : $q->where('id', $uid),
+
             'admin_audit', 'client_errors', 'contact_messages', 'support_canned' =>
                 $admin ? $q : $q->whereRaw('1 = 0'),
 
