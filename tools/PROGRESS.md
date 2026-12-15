@@ -64,6 +64,13 @@ Order: regenerate migrations+views for Postgres -> import -> verify SQL directly
 - Signup code for admins: SignupCode helper + admin_pending_users + admin_issue_signup_code + Users tab "Show code". Verified on the deployed API: register -> pending -> code 584905 -> verify-otp -> confirmed -> gone from pending -> second issue 422 -> tourist 403.
 - Scheduler verified on the deployed container: test booking expired by itself at 21:30:02 UTC on the 5 min tick (log: "No scheduled commands are ready to run" each other minute); row deleted.
 
+## Arabic + data cleanup (Dec 15 23:54)
+- Arabic attribute labels: js/i18n.js ATTR_NAMES/ATTR_VALUES + attrName()/attrVal(), used in js/listing.js and js/extras.js. Verified live.
+- Date fields: dateLang() in js/i18n.js wraps every input[type=date] with a label of our own ("يوم/شهر/سنة" / "day/month/year", dd/mm/yyyy once set); native text hidden except while focused. Verified in both languages.
+- GOTCHA: css/style.css is INLINED into every page by `python3 build.py`. Editing the CSS alone changes nothing on the site; always run build.py and commit the regenerated html.
+- Watch out: a MutationObserver that writes to the DOM must only write when the value changes and must be debounced, or it loops and freezes the page (happened once, fixed in commit 0b56d3a).
+- Test data cleared: qa.laravel's trip, trip_item, booking, order, ticket, favorites, notifications all deleted (sidebar counts are 0 now). All 108 reviews belong to "(Sample)" partners, so they are demo seed data, not reviews on real listings.
+
 ## Next
 0. Adapt the Laravel app to Postgres: .env DB_CONNECTION=pgsql; Query.php ilike->ILIKE; DbController json/array handling (jsonb returns string?); StorageController bytea; replace the 13 MySQL migrations with one migration per SQL file (DB::unprepared) or delete them and rely on database/schema applied out of band; delete tools/gen_migrations.py + KemetImport (MySQL) or keep documented as the MySQL path.
 1. Remaining RPCs (NOT ported yet): admin_* (stats, set_order, process_refund, process_withdrawal, moderate_review, find_users, growth, report, withdrawals, reviews, set_min_withdrawal, set_pay_hours, set_response_hours, decide_dispute), request_refund, record_card_payment (Paymob test), email_notification, saved_search_alert, partner_weekly_report, support_autoclose, expire_booking_requests, expire_unpaid_bookings, remind_*. Also: real email sending, scheduled jobs (Laravel scheduler), Arabic walkthrough doc.
