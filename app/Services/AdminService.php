@@ -164,6 +164,10 @@ class AdminService
 
         return DB::table('users as u')->leftJoin('profiles as p', 'p.id', '=', 'u.id')
             ->whereNull('u.email_verified_at')
+            // The import created stand-in accounts ("removed-...@example.invalid") for rows
+            // whose owner was deleted years ago. Nobody can sign in to them, so they are not
+            // listed here: they would only fill the page with rows nothing can be done about.
+            ->where('u.email', 'not like', 'removed-%@example.invalid')
             ->orderByDesc('u.created_at')
             ->limit(50)
             ->get(['u.id', 'u.email', 'u.created_at', 'p.full_name', 'p.phone', 'p.role'])
