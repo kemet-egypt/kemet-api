@@ -54,6 +54,9 @@ return [
 
     'url' => env('APP_URL', 'http://localhost'),
 
+    // Where the website lives (Paymob sends the guest back here after paying).
+    'site_url' => env('SITE_URL', 'https://kemet-egypt.onrender.com'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

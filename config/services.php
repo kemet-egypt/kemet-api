@@ -28,6 +28,18 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    // Paymob card payments. The four secrets come from the environment, never from the code.
+    // 'mock' turns on the test path that charges nothing (see App\Services\PaymentService).
+    'paymob' => [
+        'secret' => env('PAYMOB_SECRET_KEY'),
+        'public' => env('PAYMOB_PUBLIC_KEY'),
+        'integration' => env('PAYMOB_INTEGRATION_ID'),
+        'hmac' => env('PAYMOB_HMAC_SECRET'),
+        'currency' => env('PAYMOB_CURRENCY', 'EGP'),
+        'base' => env('PAYMOB_BASE', 'https://accept.paymob.com'),
+        'mock' => env('PAYMOB_MOCK'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

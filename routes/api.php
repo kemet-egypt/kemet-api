@@ -23,6 +23,10 @@ Route::post('/storage/{bucket}/{path?}', [\App\Http\Controllers\Api\StorageContr
 Route::get('/storage/{bucket}/{path?}', [\App\Http\Controllers\Api\StorageController::class, 'show'])->where('path', '.*');
 Route::delete('/storage/{bucket}/{path?}', [\App\Http\Controllers\Api\StorageController::class, 'destroy'])->where('path', '.*');
 
+// Card payments: the guest starts one, Paymob calls the hook when it ends.
+Route::post('/pay/paymob', [\App\Http\Controllers\Api\PaymentController::class, 'start']);
+Route::post('/pay/paymob/hook', [\App\Http\Controllers\Api\PaymentController::class, 'hook']);
+
 // Data for every table the website uses.
 Route::get('/db/{table}', [DbController::class, 'index']);
 Route::post('/db/{table}', [DbController::class, 'store']);
