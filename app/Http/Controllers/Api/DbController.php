@@ -90,7 +90,7 @@ class DbController extends Controller
             return response()->json(['message' => "Unknown table: $table"], 404);
         }
 
-        $row = array_intersect_key($request->all(), array_flip($columns));
+        $row = array_intersect_key($this->body($request), array_flip($columns));
         if (! Access::canInsert($table, $request->user(), $row)) {
             return response()->json(['message' => 'Not allowed'], 403);
         }
@@ -124,7 +124,7 @@ class DbController extends Controller
         Access::scopeWrite($table, $q, $request->user());
         Query::filters($q, $request->query(), $columns);
 
-        $values = $this->encode(array_intersect_key($request->all(), array_flip($columns)));
+        $values = $this->encode(array_intersect_key($this->body($request), array_flip($columns)));
         if (! $values) {
             return response()->json(['message' => 'Nothing to update'], 422);
         }
@@ -146,6 +146,13 @@ class DbController extends Controller
         $q->delete();
 
         return response()->json(['deleted' => true]);
+    }
+
+    // Only the request body is data to write. The query string carries the filters
+    // (?id=eq.…), so it must never end up in the columns being updated.
+    private function body(Request $request): array
+    {
+        return $request->isJson() ? (array) $request->json()->all() : $request->request->all();
     }
 
     // Postgres hands back jsonb and text arrays as text. The pages expect a real object and
