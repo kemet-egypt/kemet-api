@@ -102,3 +102,18 @@ Order: regenerate migrations+views for Postgres -> import -> verify SQL directly
   their internal order (no more "files$" for "$files"); long paths sit in table cells or on their own lines.
 - Residual, cosmetic: a few wrapped lines still begin with an Arabic comma or an em dash where a Latin
   run meets the line break. No characters are lost or reordered; fixing it needs the sentence rewording.
+
+## CUTOVER DONE (Dec 16 00:50 EET)
+- Live https://kemet-egypt.onrender.com now serves the new site: main fast-forwarded to the laravel-api
+  work (8081e05), deploy hook POSTed, verified live. Privacy wording (Neon + our own API) went in the same push.
+- Recorded rollback: tools/CUTOVER-ROLLBACK.md (live was 2ed6ef8; one push + hook puts it back).
+- BUG FOUND AND FIXED during verification: js/api.js stored builder state in `this.single` while also
+  defining `single()`, so the field shadowed the method and every .single() call threw ("...is not a function").
+  Trip creation failed with it. Renamed the field to `_single` (commit 193ef5e), redeployed, booking path passed.
+- Verified live in browser, both languages: home, marketplace (24 cards), listing, partner, search, login form,
+  account page, trip planner, booking -> invoice KMT-001052 (170 + 17 = 187), admin console (17 users / 27 listings),
+  privacy page. 0 broken images on those pages.
+- Known cosmetic, not fixed: invoice line prints an empty Service cell; avatar img with empty src; Turnstile did
+  not load in the cloud browser so the login form waited its 20 s fallback.
+- Test booking + trip deleted after the check. One paid test order (KMT-001054) left in place.
+- Untouched per instruction: the three AI functions still call Supabase, email and Paymob unchanged.
