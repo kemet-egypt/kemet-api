@@ -156,7 +156,7 @@ class DbController extends Controller
     {
         if (! isset($this->types[$table])) {
             $this->types[$table] = DB::table('information_schema.columns')
-                ->where('table_schema', DB::getDatabaseName() ? 'public' : 'public')
+                ->where('table_schema', 'public')
                 ->where('table_name', $table)
                 ->pluck('udt_name', 'column_name')->all();
         }
@@ -195,7 +195,7 @@ class DbController extends Controller
         }
         // Views count as tables here (listings_ranked, public_partners ...).
         $exists = DB::table('information_schema.tables')
-            ->where('table_schema', DB::getDatabaseName())
+            ->where('table_schema', 'public')   // in Postgres the schema is public, not the database name
             ->where('table_name', $table)
             ->exists();
         if (! $exists) {

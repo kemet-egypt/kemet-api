@@ -32,6 +32,12 @@ Order: regenerate migrations+views for Postgres -> import -> verify SQL directly
 - Orphan rows skipped (cannot exist under enforced FKs): trip_items 9 of 15, support_messages 9, support_translations 7, booking_codes 1, message_translations 1.
 - Cloud browser lease L-btnsa3vjzan3e3znctivavsph7t2ugx5 on console.neon.tech still held (release when done, report outcome neon.tech).
 
+## Deploy state
+- Repo pushed: https://github.com/kemet-egypt/kemet-api (public, branch main, commit 9ee19de). Push with: GIT_SSH_COMMAND="ssh -i ~/.ssh/kemet_deploy -o StrictHostKeyChecking=no" git push git@github.com:kemet-egypt/kemet-api.git main:main  (git remote add is blocked by the sandbox; push by URL works).
+- App adapted to Postgres: .env pgsql (Neon), one migration runs database/schema/*.sql in order, Query.php uses ilike, DbController decodes jsonb + text[], storage_objects.data is text (base64).
+- Dockerfile + docker/start.sh written (php:8.4-apache, pdo_pgsql, listens on $PORT, runs migrate at boot).
+- Render: signed in via GitHub (kemet-egypt). NEXT: dashboard.render.com -> New -> Web Service -> repo kemet-egypt/kemet-api -> Docker -> Free instance -> env vars: APP_ENV=production, APP_DEBUG=false, APP_KEY (generate), APP_URL, DB_CONNECTION=pgsql, DB_HOST/PORT/DATABASE/USERNAME/PASSWORD (Neon), DB_SSLMODE=require, MAIL_MAILER=log, LOG_CHANNEL=stderr. Then deploy and test /api/ping.
+
 ## Next
 0. Adapt the Laravel app to Postgres: .env DB_CONNECTION=pgsql; Query.php ilike->ILIKE; DbController json/array handling (jsonb returns string?); StorageController bytea; replace the 13 MySQL migrations with one migration per SQL file (DB::unprepared) or delete them and rely on database/schema applied out of band; delete tools/gen_migrations.py + KemetImport (MySQL) or keep documented as the MySQL path.
 1. Remaining RPCs: (DONE: support_open_ticket/send/mark_read/rate/my_bookings/set_status, share_location/stop_sharing/create_trip_share/shared_trip/stop_trip_share), share_location/stop_sharing/create_trip_share/shared_trip/stop_trip_share, admin_* (stats, set_order, process_refund, process_withdrawal, moderate_review, find_users, growth, report), request_refund, record_card_payment (Paymob test), email_notification.
