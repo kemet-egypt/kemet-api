@@ -117,3 +117,12 @@ Order: regenerate migrations+views for Postgres -> import -> verify SQL directly
   not load in the cloud browser so the login form waited its 20 s fallback.
 - Test booking + trip deleted after the check. One paid test order (KMT-001054) left in place.
 - Untouched per instruction: the three AI functions still call Supabase, email and Paymob unchanged.
+
+## Invoice + avatar (Dec 16 00:57 EET)
+- Invoice printed an empty Service cell: the page asked for "listings(title,city)" without the key the API needs.
+  Fixed in the client (js/api.js): a relation select now carries listing_id/trip_id/partner_id and the related row's
+  own id, which is what the API keys the answer on. Fixes bookings list, partner bookings, chat cards, ticket page too.
+  Commits c00b6a1, 37418de. Verified live EN + AR (KMT-001053, since deleted).
+- Avatar with no picture now draws the user's initial (data-URI SVG) instead of a broken image (js/app.js).
+- Open, not changed: the invoice has its own money formatter, so the Arabic invoice prints "USD 170.00" while the rest
+  of the site prints "170.00 USD". One line in js/invoice.js if main wants it.
