@@ -32,3 +32,21 @@ Route::get('/db/{table}', [DbController::class, 'index']);
 Route::post('/db/{table}', [DbController::class, 'store']);
 Route::patch('/db/{table}', [DbController::class, 'update']);
 Route::delete('/db/{table}', [DbController::class, 'destroy']);
+
+// Temporary probe for the invoice-number migration. Removed as soon as it has answered.
+Route::get('/_probe', function () {
+    $out = [];
+    $probes = [
+        'sequence' => "SELECT last_value, is_called FROM order_invoice_seq",
+        'index' => "SELECT COUNT(*) AS c FROM pg_indexes WHERE indexname = 'orders_invoice_no_key'",
+        'migrations' => "SELECT COUNT(*) AS c FROM migrations",
+        'dupes' => "SELECT COUNT(*) AS c FROM (SELECT invoice_no FROM orders WHERE invoice_no IS NOT NULL GROUP BY 1 HAVING COUNT(*) > 1) t",
+        'orders' => "SELECT COUNT(*) AS c FROM orders",
+    ];
+    foreach ($probes as $k => $sql) {
+        try { $out[$k] = \Illuminate\Support\Facades\DB::selectOne($sql); }
+        catch (\Throwable $e) { $out[$k] = 'ERR: '.$e->getMessage(); }
+    }
+
+    return response()->json($out);
+});
