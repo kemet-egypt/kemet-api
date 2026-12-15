@@ -6,9 +6,6 @@ use Illuminate\Support\Facades\Route;
 // A tiny check the website uses to know the API is awake.
 Route::get('/ping', fn () => ['ok' => true, 'app' => 'Kemet API', 'time' => now()->toIso8601String()]);
 
-// Diagnostic while deploying: reports the exact error for each kind of query. Removed once live.
-Route::get('/selftest', \App\Http\Controllers\Api\SelfTestController::class);
-
 // Login and account (added in the next step).
 Route::post('/auth/register', [\App\Http\Controllers\Api\AuthController::class, 'register']);
 Route::post('/auth/login', [\App\Http\Controllers\Api\AuthController::class, 'login']);
