@@ -80,6 +80,11 @@ Order: regenerate migrations+views for Postgres -> import -> verify SQL directly
 - Site: js/invoice.js now calls API_URL + /api/pay/paymob with the bearer token.
 - Test data deleted again after the payment tests.
 
+## Arabic walkthrough (Dec 16 00:10) DONE
+- docs/AR-WALKTHROUGH.md + docs/AR-WALKTHROUGH.pdf (19 pages), committed and pushed. 15 main questions in the order a professor asks them, each with the spoken answer, the file and function, then the deeper detail; plus design questions, a file-by-file table and a 30-second opening.
+- PDF built with: pandoc -s --css rtl.css -> soffice --headless --convert-to pdf. Arabic shapes correctly with Noto Sans Arabic; pandoc's --metadata title renders as tofu, so leave it out and let the document's own H1 be the title.
+- Corrected during writing: the schema files do NOT use CREATE TABLE IF NOT EXISTS; the migration is recorded in Laravel's migrations table, so migrate --force at boot is idempotent for that reason.
+
 ## Next
 0. Adapt the Laravel app to Postgres: .env DB_CONNECTION=pgsql; Query.php ilike->ILIKE; DbController json/array handling (jsonb returns string?); StorageController bytea; replace the 13 MySQL migrations with one migration per SQL file (DB::unprepared) or delete them and rely on database/schema applied out of band; delete tools/gen_migrations.py + KemetImport (MySQL) or keep documented as the MySQL path.
 1. Remaining RPCs (NOT ported yet): admin_* (stats, set_order, process_refund, process_withdrawal, moderate_review, find_users, growth, report, withdrawals, reviews, set_min_withdrawal, set_pay_hours, set_response_hours, decide_dispute), request_refund, record_card_payment (Paymob test), email_notification, saved_search_alert, partner_weekly_report, support_autoclose, expire_booking_requests, expire_unpaid_bookings, remind_*. Also: real email sending, scheduled jobs (Laravel scheduler), Arabic walkthrough doc.
