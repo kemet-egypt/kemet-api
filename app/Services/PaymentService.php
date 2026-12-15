@@ -47,7 +47,7 @@ class PaymentService
     }
 
     // POST /api/pay/paymob: start a card payment for one of the caller's own orders.
-    public function start(User $user, string $orderId): array
+    public function start(User $user, string $orderId, ?string $fromOrigin = null): array
     {
         $order = DB::table('orders')->where('id', $orderId)->where('tourist_id', $user->id)
             ->first(['id', 'invoice_no', 'status', 'total_usd']);
@@ -78,7 +78,14 @@ class PaymentService
             'created_at' => now(),
         ]);
 
-        $back = rtrim((string) config('app.site_url'), '/').'/invoice.html?oid='.$order->id.'&paid=1';
+        // Where the guest goes back to: the site they came from when it is one of ours (the live
+        // site or the test copy), otherwise the configured site.
+        $site = rtrim((string) config('app.site_url'), '/');
+        $origin = rtrim((string) $fromOrigin, '/');
+        if ($origin && in_array($origin, (array) config('app.site_origins', []), true)) {
+            $site = $origin;
+        }
+        $back = $site.'/invoice.html?oid='.$order->id.'&paid=1';
 
         if ($this->mock()) {
             // Test mode: nothing leaves the server. The attempt is recorded as paid with a

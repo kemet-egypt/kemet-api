@@ -57,6 +57,11 @@ return [
     // Where the website lives (Paymob sends the guest back here after paying).
     'site_url' => env('SITE_URL', 'https://kemet-egypt.onrender.com'),
 
+    // The addresses our own website is served from. A payment started from one of these sends
+    // the guest back to that same address, so the test copy never bounces anyone to the live site.
+    'site_origins' => array_values(array_filter(array_map('trim', explode(',', env('SITE_ORIGINS',
+        'https://kemet-egypt.onrender.com,https://kemet-site-laravel-api.onrender.com,http://localhost:8000,http://127.0.0.1:8000'))))),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

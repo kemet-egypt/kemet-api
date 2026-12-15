@@ -23,7 +23,7 @@ class PaymentController extends Controller
             return response()->json(['error' => 'Please sign in'], 401);
         }
 
-        return response()->json($pay->start($user, $data['order_id']));
+        return response()->json($pay->start($user, $data['order_id'], $request->headers->get('origin')));
     }
 
     public function hook(Request $request, PaymentService $pay)
