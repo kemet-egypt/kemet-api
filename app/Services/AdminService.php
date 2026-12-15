@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\User;
 use App\Support\Access;
 use App\Support\Notify;
+use App\Support\SignupCode;
 use Illuminate\Support\Facades\DB;
 
 // The admin console: the numbers on the dashboard, and the decisions only an admin makes
@@ -125,6 +126,48 @@ class AdminService
                 DB::raw('coalesce(sum(b.total_usd),0) as gross_usd'),
                 DB::raw('coalesce(sum(b.platform_fee_usd),0) as fees_usd'),
             ])->map(fn ($r) => (array) $r)->all();
+    }
+
+    // admin_issue_signup_code(p_user): make a fresh confirmation code for an account that
+    // has not confirmed its email yet, and hand the six digits to the admin.
+    //
+    // Why an admin can do this: the site emails the code, and while no mail account is
+    // connected the email never arrives. The admin can then read the code to the person
+    // (on the phone, or across the desk) so the signup can finish. Only the hash is kept
+    // in the database; the plain code exists only in this reply and expires in 15 minutes.
+    public function issueSignupCode(User $user, string $userId): array
+    {
+        $this->onlyAdmin($user);
+
+        $u = DB::table('users as u')->leftJoin('profiles as p', 'p.id', '=', 'u.id')
+            ->where('u.id', $userId)
+            ->first(['u.id', 'u.email', 'u.email_verified_at', 'p.full_name']);
+        abort_if(! $u, 404, 'No such account');
+        abort_if($u->email_verified_at !== null, 422, 'That account has already confirmed its email');
+
+        $res = SignupCode::issue($u->id, $u->email);
+
+        return [
+            'code' => $res['code'],
+            'minutes' => $res['minutes'],
+            'sent' => $res['sent'],          // false while the mail account is not connected
+            'email' => $u->email,
+            'full_name' => $u->full_name,
+        ];
+    }
+
+    // admin_pending_users(): the accounts that signed up but have not confirmed their email
+    // yet, newest first. The admin console lists them so a code can be issued in one click.
+    public function pendingUsers(User $user): array
+    {
+        $this->onlyAdmin($user);
+
+        return DB::table('users as u')->leftJoin('profiles as p', 'p.id', '=', 'u.id')
+            ->whereNull('u.email_verified_at')
+            ->orderByDesc('u.created_at')
+            ->limit(50)
+            ->get(['u.id', 'u.email', 'u.created_at', 'p.full_name', 'p.phone', 'p.role'])
+            ->map(fn ($r) => (array) $r)->all();
     }
 
     // admin_find_users(q): find an account by email or name.

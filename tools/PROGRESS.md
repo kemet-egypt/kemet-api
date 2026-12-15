@@ -50,6 +50,12 @@ Order: regenerate migrations+views for Postgres -> import -> verify SQL directly
 - Verified in browser: marketplace 24 cards, listing page with reviews/rating, login through the site form (test account qa.laravel@example.invalid / Test#12345pw, created directly in Neon), app.html signed in, guest vs signed-in scoping.
 - Deploying a fix: push to GitHub, then Render dashboard -> Manual Deploy -> Deploy latest commit (auto-deploy is OFF for public-repo services), both for the API and the static site.
 
+## Email / scheduler state (Dec 15 23:26)
+- Brevo account exists (signed up Nov 28) but NO vault entry: `tools vault list` has no Brevo. Reported to main; waiting on a secure link or permission to reset via the aulagifts@gmail.com inbox. Until then OTP codes go to the server log.
+- Scheduler deployed: routes/console.php runs `kemet:job {expire-requests|expire-unpaid|remind|remind-unpaid|close-support}`; docker/start.sh starts `php artisan schedule:work` in the container.
+- Verification in progress: test booking 57f3f0bf-7ac6-4e95-8920-c89bd43fd6fe inserted with respond_by one hour in the past; it must become 'expired' on the next five minute tick. Delete it afterwards.
+- Admin endpoints + tourist request_refund done and tested. cors.php exposes X-Total-Count.
+
 ## Next
 0. Adapt the Laravel app to Postgres: .env DB_CONNECTION=pgsql; Query.php ilike->ILIKE; DbController json/array handling (jsonb returns string?); StorageController bytea; replace the 13 MySQL migrations with one migration per SQL file (DB::unprepared) or delete them and rely on database/schema applied out of band; delete tools/gen_migrations.py + KemetImport (MySQL) or keep documented as the MySQL path.
 1. Remaining RPCs (NOT ported yet): admin_* (stats, set_order, process_refund, process_withdrawal, moderate_review, find_users, growth, report, withdrawals, reviews, set_min_withdrawal, set_pay_hours, set_response_hours, decide_dispute), request_refund, record_card_payment (Paymob test), email_notification, saved_search_alert, partner_weekly_report, support_autoclose, expire_booking_requests, expire_unpaid_bookings, remind_*. Also: real email sending, scheduled jobs (Laravel scheduler), Arabic walkthrough doc.

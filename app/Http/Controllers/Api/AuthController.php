@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\ApiToken;
+use App\Support\SignupCode;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -23,7 +24,7 @@ use Illuminate\Support\Str;
 class AuthController extends Controller
 {
     private const TOKEN_DAYS = 30;
-    private const OTP_MINUTES = 15;
+    private const OTP_MINUTES = SignupCode::MINUTES;
 
     public function register(Request $request)
     {
@@ -67,7 +68,7 @@ class AuthController extends Controller
             'created_at' => now(),
         ]);
 
-        $code = $this->newCode($user);
+        $code = SignupCode::issue($user->id, $user->email)['code'];
 
         return response()->json([
             'user' => $this->publicUser($user),
@@ -114,7 +115,7 @@ class AuthController extends Controller
         $data = $request->validate(['email' => 'required|email']);
         $user = User::where('email', strtolower(trim($data['email'])))->first();
         if ($user && ! $user->email_verified_at) {
-            $this->newCode($user);
+            SignupCode::issue($user->id, $user->email);
         }
 
         // Always the same answer, so nobody can use this page to find out who has an account.
@@ -193,31 +194,6 @@ class AuthController extends Controller
         ]);
 
         return $plain;
-    }
-
-    // Makes a six digit code, stores its hash, and emails it to the user.
-    private function newCode(User $user): string
-    {
-        $code = (string) random_int(100000, 999999);
-        DB::table('email_otps')->insert([
-            'id' => (string) Str::uuid(),
-            'user_id' => $user->id,
-            'code' => hash('sha256', $code),
-            'purpose' => 'signup',
-            'expires_at' => now()->addMinutes(self::OTP_MINUTES),
-            'created_at' => now(),
-        ]);
-
-        try {
-            Mail::raw(
-                "Your Kemet confirmation code is $code. It works for ".self::OTP_MINUTES." minutes.",
-                fn ($m) => $m->to($user->email)->subject('Kemet: confirm your email')
-            );
-        } catch (\Throwable $e) {
-            report($e);   // a mail problem must not block the signup
-        }
-
-        return $code;
     }
 
     // Cloudflare Turnstile. When no secret key is configured (local development) the check

@@ -69,6 +69,8 @@ class RpcController extends Controller
         'admin_growth' => [AdminService::class, 'growth', ['p_days'], true],
         'admin_report' => [AdminService::class, 'report', ['p_from', 'p_to'], true],
         'admin_find_users' => [AdminService::class, 'findUsers', ['q'], true],
+        'admin_pending_users' => [AdminService::class, 'pendingUsers', [], true],
+        'admin_issue_signup_code' => [AdminService::class, 'issueSignupCode', ['p_user'], true],
         'admin_set_order' => [AdminService::class, 'setOrder', ['p_order', 'p_status', 'p_ref'], true],
         'admin_process_refund' => [AdminService::class, 'processRefund', ['p_req', 'p_approve', 'p_note'], true],
         'admin_process_withdrawal' => [AdminService::class, 'processWithdrawal', ['p_id', 'p_action', 'p_note'], true],
