@@ -115,4 +115,35 @@ class MoneyService
 
         return $id;
     }
+
+    // request_refund(p_order): the tourist asks to cancel a paid order. The share follows
+    // the published policy: 48 hours or more before the start is a full refund, 24 to 48
+    // hours is half, under 24 hours is nothing.
+    public function requestRefund(User $user, string $orderId): array
+    {
+        $o = DB::table('orders')->where('id', $orderId)->where('tourist_id', $user->id)->first();
+        abort_if(! $o, 404, 'Order not found');
+        abort_if($o->status !== 'paid', 422, 'Only a paid order can be refunded');
+        abort_if(DB::table('refund_requests')->where('order_id', $orderId)->where('status', '!=', 'rejected')->exists(),
+            422, 'A refund was already requested for this order');
+
+        $first = DB::table('bookings')->where('order_id', $orderId)->whereIn('status', ['requested', 'confirmed'])->min('starts_at');
+        abort_if(! $first, 422, 'Nothing left to cancel on this order');
+
+        $hours = (strtotime($first) - time()) / 3600;
+        $pct = $hours >= 48 ? 100 : ($hours >= 24 ? 50 : 0);
+        $amount = round((float) $o->subtotal_usd * $pct / 100 + ($pct === 100 ? (float) $o->fee_usd : 0), 2);
+
+        $id = (string) Str::uuid();
+        DB::table('refund_requests')->insert([
+            'id' => $id, 'order_id' => $orderId, 'tourist_id' => $user->id,
+            'refund_pct' => $pct, 'refund_usd' => $amount, 'status' => 'pending', 'created_at' => now(),
+        ]);
+        DB::table('bookings')->where('order_id', $orderId)->whereIn('status', ['requested', 'confirmed'])
+            ->update(['status' => 'cancelled']);
+        Notify::to($user->id, 'Refund requested for '.$o->invoice_no,
+            $pct.'% refund under the cancellation policy. We will process it and confirm.', 'account.html');
+
+        return ['refund_id' => $id, 'pct' => $pct, 'refund_usd' => $amount];
+    }
 }

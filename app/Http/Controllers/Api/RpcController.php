@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Services\AdminService;
 use App\Services\BookingService;
 use App\Services\ChatService;
 use App\Services\MoneyService;
@@ -61,6 +62,23 @@ class RpcController extends Controller
         'create_trip_share' => [SharingService::class, 'createTripShare', ['p_booking', 'p_location'], true],
         'shared_trip' => [SharingService::class, 'sharedTrip', ['p_token']],
         'stop_trip_share' => [SharingService::class, 'stopTripShare', ['p_booking'], true],
+
+        'request_refund' => [MoneyService::class, 'requestRefund', ['p_order'], true],
+
+        'admin_stats' => [AdminService::class, 'stats', ['p_days'], true],
+        'admin_growth' => [AdminService::class, 'growth', ['p_days'], true],
+        'admin_report' => [AdminService::class, 'report', ['p_from', 'p_to'], true],
+        'admin_find_users' => [AdminService::class, 'findUsers', ['q'], true],
+        'admin_set_order' => [AdminService::class, 'setOrder', ['p_order', 'p_status', 'p_ref'], true],
+        'admin_process_refund' => [AdminService::class, 'processRefund', ['p_req', 'p_approve', 'p_note'], true],
+        'admin_process_withdrawal' => [AdminService::class, 'processWithdrawal', ['p_id', 'p_action', 'p_note'], true],
+        'admin_withdrawals' => [AdminService::class, 'withdrawals', [], true],
+        'admin_reviews' => [AdminService::class, 'reviews', [], true],
+        'admin_moderate_review' => [AdminService::class, 'moderateReview', ['p_review', 'p_hide', 'p_reason'], true],
+        'admin_set_min_withdrawal' => [AdminService::class, 'setMinWithdrawal', ['p_min'], true],
+        'admin_set_pay_hours' => [AdminService::class, 'setPayHours', ['p_hours'], true],
+        'admin_set_response_hours' => [AdminService::class, 'setResponseHours', ['p_hours'], true],
+        'admin_decide_dispute' => [AdminService::class, 'decideDispute', ['p_ticket', 'p_pct', 'p_note'], true],
     ];
 
     public function __invoke(Request $request, string $name)

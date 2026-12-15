@@ -44,9 +44,16 @@ Order: regenerate migrations+views for Postgres -> import -> verify SQL directly
 - BUG OPEN: PATCH /api/db/{table} returns "Server Error" for notifications and profiles (reads are fine). A temporary /api/selftest endpoint was added (commit 7e8b110) that returns the exact exception text for each query kind - deploy it and call GET /api/selftest, then fix, then delete the endpoint.
 - Test tokens created in Neon for QA (api_tokens rows named qa-test) - delete them when done.
 
+## SITE ON THE NEW API (verified)
+- Test copy of the site: https://kemet-site-laravel-api.onrender.com (free static site srv-dcgqm0on74is73fliptg, branch laravel-api). LIVE SITE UNTOUCHED.
+- Site repo branch laravel-api: js/api.js replaces the Supabase lib; app.js now does `var sb=window.sb` (the old `const sb=supabase.createClient` caused a dead-zone error); config.js API_URL=https://kemet-api.onrender.com.
+- Verified in browser: marketplace 24 cards, listing page with reviews/rating, login through the site form (test account qa.laravel@example.invalid / Test#12345pw, created directly in Neon), app.html signed in, guest vs signed-in scoping.
+- Deploying a fix: push to GitHub, then Render dashboard -> Manual Deploy -> Deploy latest commit (auto-deploy is OFF for public-repo services), both for the API and the static site.
+
 ## Next
 0. Adapt the Laravel app to Postgres: .env DB_CONNECTION=pgsql; Query.php ilike->ILIKE; DbController json/array handling (jsonb returns string?); StorageController bytea; replace the 13 MySQL migrations with one migration per SQL file (DB::unprepared) or delete them and rely on database/schema applied out of band; delete tools/gen_migrations.py + KemetImport (MySQL) or keep documented as the MySQL path.
-1. Remaining RPCs: (DONE: support_open_ticket/send/mark_read/rate/my_bookings/set_status, share_location/stop_sharing/create_trip_share/shared_trip/stop_trip_share), share_location/stop_sharing/create_trip_share/shared_trip/stop_trip_share, admin_* (stats, set_order, process_refund, process_withdrawal, moderate_review, find_users, growth, report), request_refund, record_card_payment (Paymob test), email_notification.
+1. Remaining RPCs (NOT ported yet): admin_* (stats, set_order, process_refund, process_withdrawal, moderate_review, find_users, growth, report, withdrawals, reviews, set_min_withdrawal, set_pay_hours, set_response_hours, decide_dispute), request_refund, record_card_payment (Paymob test), email_notification, saved_search_alert, partner_weekly_report, support_autoclose, expire_booking_requests, expire_unpaid_bookings, remind_*. Also: real email sending, scheduled jobs (Laravel scheduler), Arabic walkthrough doc.
+   (Ported:) (DONE: support_open_ticket/send/mark_read/rate/my_bookings/set_status, share_location/stop_sharing/create_trip_share/shared_trip/stop_trip_share), share_location/stop_sharing/create_trip_share/shared_trip/stop_trip_share, admin_* (stats, set_order, process_refund, process_withdrawal, moderate_review, find_users, growth, report), request_refund, record_card_payment (Paymob test), email_notification.
 2. Storage: buckets in MySQL (avatars, listing-photos, verification-docs, chat-files, support-files) + upload/download routes.
 3. Frontend shim js/api.js (replaces js/supabase.js): from/select/eq/... builder, rpc, auth.*, storage.from, channel->polling.
 4. Scheduled commands: expire_booking_requests, expire_unpaid_bookings, reminders, partner_weekly_report, saved_search_alert.
