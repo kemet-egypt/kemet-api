@@ -93,3 +93,12 @@ Order: regenerate migrations+views for Postgres -> import -> verify SQL directly
 3. Frontend shim js/api.js (replaces js/supabase.js): from/select/eq/... builder, rpc, auth.*, storage.from, channel->polling.
 4. Scheduled commands: expire_booking_requests, expire_unpaid_bookings, reminders, partner_weekly_report, saved_search_alert.
 5. Deploy free (Render web service + free MySQL) then Arabic walkthrough doc + GitHub repo.
+
+## PDF typography (walkthrough) — 00:18 EET Dec 16
+- Rebuilt the PDF from ODT instead of HTML: markdown → inline code isolated with U+2066/U+2069 →
+  pandoc to .odt with an RTL reference style (styles.xml flipped to writing-mode=rl-tb, mirror margins,
+  Arabic fonts, Vazirmatn embedded) → soffice → PDF. 10 pages.
+- Numbered list markers now render "1." / "2." with the dot on the right side; Latin code runs keep
+  their internal order (no more "files$" for "$files"); long paths sit in table cells or on their own lines.
+- Residual, cosmetic: a few wrapped lines still begin with an Arabic comma or an em dash where a Latin
+  run meets the line break. No characters are lost or reordered; fixing it needs the sentence rewording.
