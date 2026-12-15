@@ -77,7 +77,7 @@ class ListingService
     public function social(string $listingId): array
     {
         $sample = DB::table('listings')->where('id', $listingId)
-            ->whereRaw("coalesce(json_unquote(json_extract(attributes, '$.sample')), '') = 'true'")->exists();
+            ->whereRaw("coalesce(attributes->>'sample', '') = 'true'")->exists();
         if ($sample) {
             return ['views_today' => 0, 'views_week' => 0, 'saves' => 0, 'booked_week' => 0];
         }
@@ -93,7 +93,7 @@ class ListingService
                 ->where('bo.listing_id', $listingId)
                 ->where('bo.created_at', '>', now()->subDays(7))
                 ->whereIn('bo.status', ['requested', 'confirmed', 'done'])
-                ->whereRaw("coalesce(json_unquote(json_extract(l.attributes, '$.sample')), '') <> 'true'")
+                ->whereRaw("coalesce(l.attributes->>'sample', '') <> 'true'")
                 ->count(),
         ];
     }
@@ -105,7 +105,7 @@ class ListingService
             ->where('r.listing_id', $listingId)->where('r.hidden', 0)
             ->orderByDesc('r.created_at')->limit(50)
             ->get(['r.id', 'r.rating', 'r.body', 'r.created_at', 'r.partner_reply',
-                DB::raw("coalesce(nullif(substring_index(trim(pr.full_name), ' ', 1), ''), 'Guest') as name")])
+                DB::raw("coalesce(nullif(split_part(trim(coalesce(pr.full_name, '')), ' ', 1), ''), 'Guest') as name")])
             ->map(fn ($r) => (array) $r)->all();
     }
 
@@ -117,7 +117,7 @@ class ListingService
             ->where('l.partner_id', $partnerId)->where('r.hidden', 0)
             ->orderByDesc('r.created_at')->limit(100)
             ->get(['r.id', 'r.rating', 'r.body', 'r.created_at', 'r.partner_reply', 'l.title', 'l.id as listing_id',
-                DB::raw("coalesce(nullif(substring_index(trim(pr.full_name), ' ', 1), ''), 'Guest') as name")])
+                DB::raw("coalesce(nullif(split_part(trim(coalesce(pr.full_name, '')), ' ', 1), ''), 'Guest') as name")])
             ->map(fn ($r) => (array) $r)->all();
     }
 
