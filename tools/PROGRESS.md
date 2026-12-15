@@ -126,3 +126,18 @@ Order: regenerate migrations+views for Postgres -> import -> verify SQL directly
 - Avatar with no picture now draws the user's initial (data-URI SVG) instead of a broken image (js/app.js).
 - Open, not changed: the invoice has its own money formatter, so the Arabic invoice prints "USD 170.00" while the rest
   of the site prints "170.00 USD". One line in js/invoice.js if main wants it.
+
+## Invoice numbering + Arabic invoice (Dec 16 01:20 EET)
+- Invoice numbers now come from Postgres sequence `order_invoice_seq` via nextval() inside the order
+  transaction, with a unique index `orders_invoice_no_key` as backstop. Old rule was read-newest-and-add-one.
+- GOTCHA: this database has an EMPTY migrations table (schema applied from database/schema), so
+  `php artisan migrate --force` stops on its first file and nothing after it runs. Anything that must exist
+  on the live DB is done by a command: `php artisan kemet:invoice-sequence` runs from docker/start.sh.
+- Proof (live): KMT-001059, 001060, 001061; deleted 001060 as admin; fourth booking = KMT-001062 (no reuse).
+  Next number after cleanup: KMT-001063.
+- Tourist DELETE on orders is refused by Access::scopeWrite (whereRaw 1=0) and the API still answers
+  {"deleted":true}: delete orders as admin, never assume a tourist delete worked.
+- Arabic invoice: amount then currency in one LTR isolate; date ranges wrapped so start stays first;
+  shared dtText()/dateRange() in js/i18n.js used by invoice, account, partner, chat, ticket. Verified visually.
+- Demo data: test orders/bookings/trips deleted; the six imported demo orders are the only ones left.
+  (I briefly deleted those six with an admin delete-by-id and restored them from /downloads/kemet-export.)
