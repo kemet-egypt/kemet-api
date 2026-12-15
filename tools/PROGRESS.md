@@ -71,6 +71,15 @@ Order: regenerate migrations+views for Postgres -> import -> verify SQL directly
 - Watch out: a MutationObserver that writes to the DOM must only write when the value changes and must be debounced, or it loops and freezes the page (happened once, fixed in commit 0b56d3a).
 - Test data cleared: qa.laravel's trip, trip_item, booking, order, ticket, favorites, notifications all deleted (sidebar counts are 0 now). All 108 reviews belong to "(Sample)" partners, so they are demo seed data, not reviews on real listings.
 
+## Paymob (Dec 16 00:03)
+- Ported: app/Services/PaymentService.php + Api/PaymentController + routes /api/pay/paymob and /api/pay/paymob/hook. config/services.paymob (secret, public, integration, hmac, currency, base, mock) + config/app.site_url and site_origins.
+- record_card_payment logic is PaymentService::record() (transaction + lockForUpdate, duplicate guard, notifies the guest).
+- TEST MODE: PAYMOB_MOCK=kemet-test-only-7731 is set on the Render service. start() records the attempt as paid with txn mock-<id> and returns the invoice URL, so the whole path runs and no money moves. Remove the variable to switch it off; without keys and without mock the API answers {configured:false} and the page says card payment is not activated.
+- The redirect goes back to the site the payment started from (Origin must be in app.site_origins), so the test copy never bounces to the live site.
+- Verified on the deployed API: order -> pay -> order paid, attempt paid with mock txn; and in the browser on the test site: invoice shows "ادفع بالبطاقة", click -> back on invoice with "مدفوع" and "تم استلام الدفع" (KMT-001054). Real Paymob test keys are NOT available: they live in his Paymob account and the vault entry is write-only, so a real card run needs keys from him.
+- Site: js/invoice.js now calls API_URL + /api/pay/paymob with the bearer token.
+- Test data deleted again after the payment tests.
+
 ## Next
 0. Adapt the Laravel app to Postgres: .env DB_CONNECTION=pgsql; Query.php ilike->ILIKE; DbController json/array handling (jsonb returns string?); StorageController bytea; replace the 13 MySQL migrations with one migration per SQL file (DB::unprepared) or delete them and rely on database/schema applied out of band; delete tools/gen_migrations.py + KemetImport (MySQL) or keep documented as the MySQL path.
 1. Remaining RPCs (NOT ported yet): admin_* (stats, set_order, process_refund, process_withdrawal, moderate_review, find_users, growth, report, withdrawals, reviews, set_min_withdrawal, set_pay_hours, set_response_hours, decide_dispute), request_refund, record_card_payment (Paymob test), email_notification, saved_search_alert, partner_weekly_report, support_autoclose, expire_booking_requests, expire_unpaid_bookings, remind_*. Also: real email sending, scheduled jobs (Laravel scheduler), Arabic walkthrough doc.
