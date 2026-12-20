@@ -111,9 +111,9 @@ class Access
             }),
 
             'reports' => $admin ? $q : $q->where('reporter_id', $uid),
-            'reschedule_requests' => $admin ? $q : $q->whereIn(
-                'booking_id', DB::table('bookings')->select('id')->where('tourist_id', $uid)
-            ),
+            // Both sides of a booking can read its reschedule requests: the traveller who
+            // asked and the partner who has to answer it.
+            'reschedule_requests' => $admin ? $q : $q->whereIn('booking_id', self::chatBookingIds($user)),
 
             'support_tickets' => $admin ? $q : $q->where('user_id', $uid),
             'support_messages' => $admin ? $q : $q->where('internal', 0)->whereIn(
