@@ -108,6 +108,12 @@ class DbController extends Controller
         } else {
             DB::table($table)->insert($row);
         }
+        // Tables like favorites have a composite key and no id column, so there is nothing to
+        // read back; returning the row we wrote is enough and keeps the call from failing.
+        if (! in_array('id', $columns, true)) {
+            return response()->json($row, 201);
+        }
+
         $fresh = DB::table($table)->where('id', $row['id'])->first();
 
         return response()->json($fresh ? $this->decode($table, (array) $fresh) : $row, 201);
