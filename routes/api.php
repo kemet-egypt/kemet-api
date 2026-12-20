@@ -1,10 +1,34 @@
 <?php
 
 use App\Http\Controllers\Api\DbController;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 
 // A tiny check the website uses to know the API is awake.
 Route::get('/ping', fn () => ['ok' => true, 'app' => 'Kemet API', 'time' => now()->toIso8601String()]);
+
+
+// The public "contact us" form. It writes straight into contact_messages, the table the
+// admin console reads, so a message sent from the website reaches the console.
+Route::post('/contact', function (Request $request) {
+    $data = $request->validate([
+        'name' => 'required|string|max:120',
+        'email' => 'required|email|max:200',
+        'message' => 'required|string|max:3000',
+    ]);
+
+    DB::table('contact_messages')->insert([
+        'id' => (string) Str::uuid(),
+        'name' => $data['name'],
+        'email' => $data['email'],
+        'message' => $data['message'],
+        'created_at' => now(),
+    ]);
+
+    return response()->json(['ok' => true], 201);
+});
 
 // Login and account (added in the next step).
 Route::post('/auth/register', [\App\Http\Controllers\Api\AuthController::class, 'register']);
