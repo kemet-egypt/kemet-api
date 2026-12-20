@@ -30,6 +30,11 @@ return [
 
     // Paymob card payments. The four secrets come from the environment, never from the code.
     // 'mock' turns on the test path that charges nothing (see App\Services\PaymentService).
+    // Brevo transactional email over HTTPS (the free Render plan blocks SMTP ports).
+    'brevo' => [
+        'key' => env('BREVO_API_KEY'),
+    ],
+
     'paymob' => [
         'secret' => env('PAYMOB_SECRET_KEY'),
         'public' => env('PAYMOB_PUBLIC_KEY'),

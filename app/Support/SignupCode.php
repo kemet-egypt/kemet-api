@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 
@@ -37,6 +38,33 @@ class SignupCode
 
         $sent = false;
         if ($email) {
+            // Render's free web services block outbound SMTP ports, so the code goes out over
+            // Brevo's HTTPS API when a key is configured. SMTP stays as the fallback for a host
+            // that allows it (and for local development, where the log mailer is used).
+            $brevoKey = config('services.brevo.key');
+            if ($brevoKey) {
+                try {
+                    $res = Http::withHeaders([
+                        'api-key' => $brevoKey,
+                        'accept' => 'application/json',
+                        'content-type' => 'application/json',
+                    ])->post('https://api.brevo.com/v3/smtp/email', [
+                        'sender' => [
+                            'name' => config('app.name', 'Kemet'),
+                            'email' => config('mail.from.address') ?: 'no-reply@kemet-egypt.onrender.com',
+                        ],
+                        'to' => [['email' => $email]],
+                        'subject' => 'Kemet: confirm your email',
+                        'textContent' => "Your Kemet confirmation code is $code. It works for ".self::MINUTES.' minutes.',
+                    ]);
+                    $sent = $res->successful();
+                    if (! $sent) {
+                        report(new \RuntimeException('Brevo send failed: '.$res->status().' '.substr($res->body(), 0, 300)));
+                    }
+                } catch (\Throwable $e) {
+                    report($e);
+                }
+            } else {
             try {
                 Mail::raw(
                     "Your Kemet confirmation code is $code. It works for ".self::MINUTES.' minutes.',
@@ -46,6 +74,7 @@ class SignupCode
                 $sent = config('mail.default') !== 'log';
             } catch (\Throwable $e) {
                 report($e);   // a mail problem must never block the signup
+            }
             }
         }
 
