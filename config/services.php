@@ -33,6 +33,8 @@ return [
     // Brevo transactional email over HTTPS (the free Render plan blocks SMTP ports).
     'brevo' => [
         'key' => env('BREVO_API_KEY'),
+        // The sender Brevo accepts for this account. MAIL_FROM_ADDRESS wins when it is set.
+        'sender' => env('MAIL_FROM_ADDRESS', 'aulagifts@gmail.com'),
     ],
 
     'paymob' => [

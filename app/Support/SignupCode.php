@@ -51,7 +51,7 @@ class SignupCode
                     ])->post('https://api.brevo.com/v3/smtp/email', [
                         'sender' => [
                             'name' => config('app.name', 'Kemet'),
-                            'email' => config('mail.from.address') ?: 'no-reply@kemet-egypt.onrender.com',
+                            'email' => config('services.brevo.sender') ?: config('mail.from.address'),
                         ],
                         'to' => [['email' => $email]],
                         'subject' => 'Kemet: confirm your email',
