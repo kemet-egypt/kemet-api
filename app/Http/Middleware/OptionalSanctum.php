@@ -15,9 +15,16 @@ class OptionalSanctum
     public function handle(Request $request, Closure $next): Response
     {
         if ($request->bearerToken()) {
-            $user = auth('sanctum')->user();
-            if ($user) {
-                auth()->setUser($user);
+            // A token that is expired, revoked or simply not one of ours must leave the caller a
+            // guest, never turn the request into a server error: the site keeps its token in the
+            // browser and a stale one is an ordinary thing to receive.
+            try {
+                $user = auth('sanctum')->user();
+                if ($user) {
+                    auth()->setUser($user);
+                }
+            } catch (\Throwable $e) {
+                // stay a guest
             }
         }
 
