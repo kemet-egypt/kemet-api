@@ -37,6 +37,19 @@ return [
         'sender' => env('MAIL_FROM_ADDRESS', 'aulagifts@gmail.com'),
     ],
 
+    // The trip assistant and the chat translator use Groq's free API (same key the old edge
+    // functions used). The voice token is signed for LiveKit.
+    'groq' => [
+        'key' => env('GROQ_API_KEY'),
+    ],
+
+    'livekit' => [
+        'url' => env('LIVEKIT_URL'),
+        'key' => env('LIVEKIT_API_KEY'),
+        'secret' => env('LIVEKIT_API_SECRET'),
+        'agent' => env('LIVEKIT_AGENT_NAME', 'assistant-19f8'),
+    ],
+
     'paymob' => [
         'secret' => env('PAYMOB_SECRET_KEY'),
         'public' => env('PAYMOB_PUBLIC_KEY'),
