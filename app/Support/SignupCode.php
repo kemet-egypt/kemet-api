@@ -26,15 +26,25 @@ class SignupCode
     public static function issue(string $userId, ?string $email): array
     {
         $code = (string) random_int(100000, 999999);
+        $id = (string) Str::uuid();
 
         DB::table('email_otps')->insert([
-            'id' => (string) Str::uuid(),
+            'id' => $id,
             'user_id' => $userId,
             'code' => hash('sha256', $code),
             'purpose' => 'signup',
             'expires_at' => now()->addMinutes(self::MINUTES),
             'created_at' => now(),
         ]);
+
+        // Only the newest code works. Marking the older ones used here means an email that is still
+        // sitting in the inbox cannot be typed later and fail with a message that blames the person.
+        DB::table('email_otps')
+            ->where('user_id', $userId)
+            ->where('purpose', 'signup')
+            ->whereNull('consumed_at')
+            ->where('id', '<>', $id)
+            ->update(['consumed_at' => now()]);
 
         $sent = false;
         if ($email) {

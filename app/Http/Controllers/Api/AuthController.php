@@ -97,8 +97,19 @@ class AuthController extends Controller
             ->orderByDesc('created_at')
             ->first();
 
-        if (! $row || ! hash_equals($row->code, hash('sha256', trim($data['token'])))) {
-            return response()->json(['message' => 'Code is not valid or has expired'], 422);
+        if (! $row) {
+            // No live code: either it expired, or a newer one was sent and replaced it.
+            return response()->json([
+                'message' => 'That code has expired or was replaced by a newer one. Send a new code and use the newest email.',
+                'code' => 'code_expired',
+            ], 422);
+        }
+
+        if (! hash_equals($row->code, hash('sha256', $this->codeDigits((string) $data['token'])))) {
+            return response()->json([
+                'message' => 'That code is not right. Only the newest code works, so use the last email you received.',
+                'code' => 'code_mismatch',
+            ], 422);
         }
 
         DB::table('email_otps')->where('id', $row->id)->update(['consumed_at' => now()]);
@@ -108,6 +119,20 @@ class AuthController extends Controller
             'token' => $this->issueToken($user),
             'user' => $this->publicUser($user->fresh()),
         ]);
+    }
+
+    // A code typed on an Arabic keyboard arrives as ٨٥٩٦٦٦, and autofill sometimes adds a space or a
+    // dash. The stored hash is over plain digits, so anything else is turned into plain digits first.
+    private function codeDigits(string $raw): string
+    {
+        $map = [
+            '٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4',
+            '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9',
+            '۰' => '0', '۱' => '1', '۲' => '2', '۳' => '3', '۴' => '4',
+            '۵' => '5', '۶' => '6', '۷' => '7', '۸' => '8', '۹' => '9',
+        ];
+
+        return preg_replace('/[^0-9]/', '', strtr($raw, $map)) ?? '';
     }
 
     public function resendOtp(Request $request)
