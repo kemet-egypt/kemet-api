@@ -41,8 +41,10 @@ Route::get('/auth/me', [\App\Http\Controllers\Api\AuthController::class, 'me']);
 // The database functions the website calls by name.
 // The trip assistant, the chat translator and the voice token. They used to be Supabase edge
 // functions; they are our own routes now.
-Route::post('/ai/chat', [\App\Http\Controllers\Api\AiController::class, 'chat']);
-Route::post('/ai/translate', [\App\Http\Controllers\Api\AiController::class, 'translate']);
+Route::post('/ai/chat', [\App\Http\Controllers\Api\AiController::class, 'chat'])
+    ->middleware(\App\Http\Middleware\OptionalSanctum::class);
+Route::post('/ai/translate', [\App\Http\Controllers\Api\AiController::class, 'translate'])
+    ->middleware(\App\Http\Middleware\OptionalSanctum::class);
 Route::post('/ai/voice-token', [\App\Http\Controllers\Api\AiController::class, 'voiceToken']);
 
 Route::post('/rpc/{name}', \App\Http\Controllers\Api\RpcController::class);
