@@ -141,3 +141,10 @@ Order: regenerate migrations+views for Postgres -> import -> verify SQL directly
   shared dtText()/dateRange() in js/i18n.js used by invoice, account, partner, chat, ticket. Verified visually.
 - Demo data: test orders/bookings/trips deleted; the six imported demo orders are the only ones left.
   (I briefly deleted those six with an admin delete-by-id and restored them from /downloads/kemet-export.)
+
+## Dec 28 - the three AI helpers left Supabase, and the keys are ours
+- LiveKit: signed in to cloud.livekit.io ourselves, created API key "kemet-api (Laravel)" in project kemet (p_4z5io4br5mr). LIVEKIT_URL/KEY/SECRET are on Render and verified: /api/ai/voice-token returns wss://kemet-i5lq0js8.livekit.cloud and a JWT whose iss is that key. LiveKit accepted the token: room.connect -> connected.
+- Groq: the key was in the user's vault, limited to groq.com. He approved render.com through the vault link; GROQ_API_KEY is now on Render and the assistant answers on the live site in English and Arabic.
+- API: OptionalSanctum (app/Http/Middleware) resolves a bearer token when present and leaves a stale or foreign token a guest - without it a bad token made /api/ai/translate return 500, and a signed-in user could not book through the assistant. Commits e4b6c96, 6cc8dff.
+- Site: b460d00 points js/aibot.js at /api/ai/chat and /api/ai/voice-token, js/chat.js at /api/ai/translate, and drops the Supabase anon key from those calls. Deployed.
+- Verified: translate with an admin token on a real message -> 200 {"text":"Hello","src":"ar"}; no token or a non-party token -> 404; chat 200 in both languages on the live site; voice token accepted (room connected). Still to prove in the UI: a translate click inside a real two-party chat.
